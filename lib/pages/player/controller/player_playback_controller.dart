@@ -474,6 +474,9 @@ abstract class _PlayerPlaybackController with Store {
       if (!identical(mediaPlayer, currentPlayer)) {
         return;
       }
+      final useCompute = SuperResolutionShader.fromStorageValue(
+              GStorage.getSetting(SettingsKeys.superResolutionShader)) ==
+          SuperResolutionShader.compute;
       switch (mode) {
         case SuperResolutionMode.efficiency:
           await pp.command([
@@ -482,7 +485,7 @@ abstract class _PlayerPlaybackController with Store {
             'set',
             buildShadersAbsolutePath(
               shaderAssetService.shadersDirectory.path,
-              mpvAnime4KShadersLite,
+              useCompute ? mpvAnime4KShadersLiteCompute : mpvAnime4KShadersLite,
             ),
           ]);
           break;
@@ -493,7 +496,7 @@ abstract class _PlayerPlaybackController with Store {
             'set',
             buildShadersAbsolutePath(
               shaderAssetService.shadersDirectory.path,
-              mpvAnime4KShaders,
+              useCompute ? mpvAnime4KShadersCompute : mpvAnime4KShaders,
             ),
           ]);
           break;
