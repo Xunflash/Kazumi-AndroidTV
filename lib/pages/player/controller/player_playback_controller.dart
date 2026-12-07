@@ -477,6 +477,16 @@ abstract class _PlayerPlaybackController with Store {
       final useCompute = SuperResolutionShader.fromStorageValue(
               GStorage.getSetting(SettingsKeys.superResolutionShader)) ==
           SuperResolutionShader.compute;
+      final efficiencyShaders = useCompute
+          ? (Platform.isAndroid
+              ? mpvAnime4KShadersLiteComputeMobile
+              : mpvAnime4KShadersLiteCompute)
+          : mpvAnime4KShadersLite;
+      final qualityShaders = useCompute
+          ? (Platform.isAndroid
+              ? mpvAnime4KShadersComputeMobile
+              : mpvAnime4KShadersCompute)
+          : mpvAnime4KShaders;
       switch (mode) {
         case SuperResolutionMode.efficiency:
           await pp.command([
@@ -485,7 +495,7 @@ abstract class _PlayerPlaybackController with Store {
             'set',
             buildShadersAbsolutePath(
               shaderAssetService.shadersDirectory.path,
-              useCompute ? mpvAnime4KShadersLiteCompute : mpvAnime4KShadersLite,
+              efficiencyShaders,
             ),
           ]);
           break;
@@ -496,7 +506,7 @@ abstract class _PlayerPlaybackController with Store {
             'set',
             buildShadersAbsolutePath(
               shaderAssetService.shadersDirectory.path,
-              useCompute ? mpvAnime4KShadersCompute : mpvAnime4KShaders,
+              qualityShaders,
             ),
           ]);
           break;

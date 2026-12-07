@@ -8,12 +8,14 @@ import 'package:kazumi/plugins/plugins_controller.dart';
 import 'package:kazumi/repositories/download_repository.dart';
 import 'package:kazumi/services/download/background_download_service.dart';
 import 'package:kazumi/services/download/download_manager.dart';
+import 'package:kazumi/utils/episode_url.dart';
 import 'package:kazumi/utils/format.dart';
 import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/services/video_source/services.dart';
 import 'package:kazumi/request/apis/danmaku_api.dart';
 import 'package:mobx/mobx.dart';
+import 'package:path/path.dart' as path;
 
 part 'download_controller.g.dart';
 
@@ -487,8 +489,9 @@ abstract class _DownloadController with Store {
         );
 
     if (episodePageUrl.isNotEmpty) {
+      final urlKey = episodeUrlKey(episodePageUrl);
       for (final entry in record.episodes.entries) {
-        if (entry.value.episodePageUrl == episodePageUrl) {
+        if (episodeUrlKey(entry.value.episodePageUrl) == urlKey) {
           KazumiLogger().i(
               'DownloadController: episode URL already exists at position ${entry.key}, skipping');
           return;
@@ -627,7 +630,8 @@ abstract class _DownloadController with Store {
 
       if (freshEpisode.status != DownloadStatus.resolving) return;
 
-      freshEpisode.networkM3u8Url = m3u8Url;
+      // Local sniffed playlists are single-use, so retries resolve again.
+      freshEpisode.networkM3u8Url = path.isAbsolute(m3u8Url) ? '' : m3u8Url;
       freshEpisode.status = DownloadStatus.downloading;
       await _repository.updateEpisode(
           request.recordKey, request.episodeNumber, freshEpisode);

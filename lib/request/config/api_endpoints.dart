@@ -18,7 +18,7 @@ class ApiEndpoints {
   );
 
   /// 规则API级别
-  static const int apiLevel = 9;
+  static const int apiLevel = 10;
 
   /// 项目主页
   static const String projectUrl = "https://kazumi.app/";
