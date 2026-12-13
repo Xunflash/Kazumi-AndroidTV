@@ -1,11 +1,11 @@
 name: kazumi
 description: "Kazumi TV: an unofficial Android TV adaptation with 32-bit ARM and remote-control support."
 publish_to: "none"
-version: 2.4.9+20409
+version: 2.5.0+20500
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
-  flutter: ">=3.50.2"
+  flutter: ">=3.50.3"
 
 dependencies:
   flutter:
@@ -95,12 +95,12 @@ dependencies:
   media_kit:
     git:
       url: https://github.com/Predidit/media-kit.git
-      ref: 7b5dd6cd72cf7f98def6ad8a71f67f9817b296be
+      ref: f8f6cd518b8ae96d1f322dc7a17b2b321b0c2779
       path: ./media_kit
   media_kit_video:
     git:
       url: https://github.com/Predidit/media-kit.git
-      ref: 7b5dd6cd72cf7f98def6ad8a71f67f9817b296be
+      ref: f8f6cd518b8ae96d1f322dc7a17b2b321b0c2779
       path: ./media_kit_video
   macos_secure_bookmarks: ^0.2.1
 
