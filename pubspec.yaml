@@ -1,7 +1,7 @@
 name: kazumi
 description: "Kazumi TV: an unofficial Android TV adaptation with 32-bit ARM and remote-control support."
 publish_to: "none"
-version: 2.5.0+20500
+version: 2.5.1+20501
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
