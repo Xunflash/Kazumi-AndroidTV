@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -15,9 +14,7 @@ import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/bean/dialog/exit_confirmation_dialog.dart';
 import 'package:kazumi/bean/settings/theme_provider.dart';
 import 'package:kazumi/navigation.dart';
-import 'package:kazumi/utils/constants.dart';
 import 'package:kazumi/utils/device.dart';
-import 'package:kazumi/utils/theme.dart';
 
 class AppWidget extends StatefulWidget {
   const AppWidget({super.key});
@@ -30,7 +27,6 @@ class _AppWidgetState extends State<AppWidget>
     with TrayListener, WidgetsBindingObserver, WindowListener {
   final TrayManager trayManager = TrayManager.instance;
   bool _isHandlingWindowClose = false;
-  bool _didApplyStoredThemeSettings = false;
   Brightness? _lastTitleBarBrightness;
 
   @override
@@ -84,135 +80,7 @@ class _AppWidgetState extends State<AppWidget>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final themeProvider = context.watch<ThemeProvider>();
-    _applyStoredThemeSettings(themeProvider);
-    _syncWindowsTitleBarBrightness(themeProvider);
-  }
-
-  void _applyStoredThemeSettings(ThemeProvider themeProvider) {
-    if (_didApplyStoredThemeSettings) return;
-    _didApplyStoredThemeSettings = true;
-
-    themeProvider.setThemeMode(_storedThemeMode(), notify: false);
-    themeProvider.setDynamic(
-      GStorage.getSetting(SettingsKeys.useDynamicColor),
-      notify: false,
-    );
-    themeProvider.setFontFamily(
-      GStorage.getSetting(SettingsKeys.useSystemFont),
-      notify: false,
-    );
-
-    final color = _storedThemeColor();
-    final oledEnhance = GStorage.getSetting(SettingsKeys.oledEnhance);
-    final defaultDarkTheme = _buildAppTheme(
-      brightness: Brightness.dark,
-      color: color,
-      fontFamily: themeProvider.currentFontFamily,
-    );
-    themeProvider.setTheme(
-      _buildAppTheme(
-        brightness: Brightness.light,
-        color: color,
-        fontFamily: themeProvider.currentFontFamily,
-      ),
-      oledEnhance ? oledDarkTheme(defaultDarkTheme) : defaultDarkTheme,
-      notify: false,
-    );
-  }
-
-  ThemeMode _storedThemeMode() {
-    return switch (GStorage.getSetting(SettingsKeys.themeMode)) {
-      'dark' => ThemeMode.dark,
-      'light' => ThemeMode.light,
-      _ => ThemeMode.system,
-    };
-  }
-
-  Color _storedThemeColor() {
-    final defaultThemeColor = GStorage.getSetting(SettingsKeys.themeColor);
-    if (defaultThemeColor == 'default') {
-      return Colors.green;
-    }
-    return Color(int.parse(defaultThemeColor, radix: 16));
-  }
-
-  /// dynamic_color can still build ColorScheme from the legacy CorePalette
-  /// path on some Android TV devices, leaving surfaceContainer* roles unset.
-  /// ColorScheme then falls back to `surface` for all of them, so cards and
-  /// other containers become indistinguishable from the page background.
-  ColorScheme _completeDynamicScheme(
-    ColorScheme scheme,
-    Brightness brightness,
-  ) {
-    if (scheme.surfaceContainerLow != scheme.surface) return scheme;
-    final seeded = ColorScheme.fromSeed(
-      seedColor: scheme.primary,
-      brightness: brightness,
-    );
-    return scheme.copyWith(
-      surface: seeded.surface,
-      surfaceDim: seeded.surfaceDim,
-      surfaceBright: seeded.surfaceBright,
-      surfaceContainerLowest: seeded.surfaceContainerLowest,
-      surfaceContainerLow: seeded.surfaceContainerLow,
-      surfaceContainer: seeded.surfaceContainer,
-      surfaceContainerHigh: seeded.surfaceContainerHigh,
-      surfaceContainerHighest: seeded.surfaceContainerHighest,
-    );
-  }
-
-  ThemeData _buildAppTheme({
-    required Brightness brightness,
-    required String? fontFamily,
-    Color? color,
-    ColorScheme? colorScheme,
-  }) {
-    final theme = ThemeData(
-      useMaterial3: true,
-      fontFamily: fontFamily,
-      brightness: brightness,
-      colorSchemeSeed: color,
-      colorScheme: colorScheme == null
-          ? null
-          : _completeDynamicScheme(colorScheme, brightness),
-      progressIndicatorTheme: progressIndicatorTheme2024,
-      sliderTheme: sliderTheme2024,
-      pageTransitionsTheme: pageTransitionsTheme2024,
-    );
-    if (!isAndroidTV()) {
-      return theme;
-    }
-
-    final focusColor = theme.colorScheme.onSurface.withValues(alpha: 0.32);
-    final focusedSide = WidgetStateProperty.resolveWith<BorderSide?>((states) {
-      return states.contains(WidgetState.focused)
-          ? BorderSide(
-              color: theme.colorScheme.onSurface,
-              width: 3,
-            )
-          : null;
-    });
-    final focusedOverlay = WidgetStateProperty.resolveWith<Color?>((states) {
-      return states.contains(WidgetState.focused) ? focusColor : null;
-    });
-    final tvButtonStyle = ButtonStyle(
-      side: focusedSide,
-      overlayColor: focusedOverlay,
-    );
-
-    return theme.copyWith(
-      focusColor: focusColor,
-      splashFactory: NoSplash.splashFactory,
-      iconButtonTheme: IconButtonThemeData(style: tvButtonStyle),
-      textButtonTheme: TextButtonThemeData(style: tvButtonStyle),
-      filledButtonTheme: FilledButtonThemeData(style: tvButtonStyle),
-      elevatedButtonTheme: ElevatedButtonThemeData(style: tvButtonStyle),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: tvButtonStyle),
-      floatingActionButtonTheme: theme.floatingActionButtonTheme.copyWith(
-        focusColor: focusColor,
-      ),
-    );
+    _syncWindowsTitleBarBrightness(context.watch<ThemeProvider>());
   }
 
   void _syncWindowsTitleBarBrightness(ThemeProvider themeProvider) {
@@ -293,13 +161,11 @@ class _AppWidgetState extends State<AppWidget>
   void didChangeAppLifecycleState(AppLifecycleState state) async {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.paused) {
-      KazumiLogger().i(
-        "AppLifecycleState.paused: Application moved to background",
-      );
+      KazumiLogger()
+          .i("AppLifecycleState.paused: Application moved to background");
     } else if (state == AppLifecycleState.resumed) {
-      KazumiLogger().i(
-        "AppLifecycleState.resumed: Application moved to foreground",
-      );
+      KazumiLogger()
+          .i("AppLifecycleState.resumed: Application moved to foreground");
       await MeteredNetworkService.refresh();
     } else if (state == AppLifecycleState.inactive) {
       KazumiLogger().i("AppLifecycleState.inactive: Application is inactive");
@@ -311,8 +177,7 @@ class _AppWidgetState extends State<AppWidget>
     super.didChangePlatformBrightness();
     final ThemeProvider themeProvider = context.read<ThemeProvider>();
     KazumiLogger().i(
-      "Platform brightness changed, themeMode: ${themeProvider.themeMode}",
-    );
+        "Platform brightness changed, themeMode: ${themeProvider.themeMode}");
 
     _syncWindowsTitleBarBrightness(themeProvider);
   }
@@ -320,79 +185,46 @@ class _AppWidgetState extends State<AppWidget>
   @override
   Widget build(BuildContext context) {
     final ThemeProvider themeProvider = context.watch<ThemeProvider>();
-    bool oledEnhance = GStorage.getSetting(SettingsKeys.oledEnhance);
 
-    var app = DynamicColorBuilder(
-      builder: (theme, darkTheme) {
-        final useDynamicColor =
-            themeProvider.useDynamicColor && theme != null && darkTheme != null;
-        final lightTheme = useDynamicColor
-            ? _buildAppTheme(
-                brightness: Brightness.light,
-                colorScheme: theme,
-                fontFamily: themeProvider.currentFontFamily,
-              )
-            : themeProvider.light;
-        final dynamicDarkTheme = useDynamicColor
-            ? _buildAppTheme(
-                brightness: Brightness.dark,
-                colorScheme: darkTheme,
-                fontFamily: themeProvider.currentFontFamily,
-              )
-            : themeProvider.dark;
-        final effectiveDarkTheme = useDynamicColor && oledEnhance
-            ? oledDarkTheme(dynamicDarkTheme)
-            : dynamicDarkTheme;
-
-        return MaterialApp.router(
-          title: "Kazumi TV",
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          supportedLocales: const [
-            Locale.fromSubtags(
-              languageCode: 'zh',
-              scriptCode: 'Hans',
-              countryCode: "CN",
-            ),
-          ],
-          locale: const Locale.fromSubtags(
-            languageCode: 'zh',
-            scriptCode: 'Hans',
-            countryCode: "CN",
+    return MaterialApp.router(
+      title: "Kazumi TV",
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [
+        Locale.fromSubtags(
+            languageCode: 'zh', scriptCode: 'Hans', countryCode: "CN")
+      ],
+      locale: const Locale.fromSubtags(
+          languageCode: 'zh', scriptCode: 'Hans', countryCode: "CN"),
+      theme: themeProvider.light,
+      darkTheme: themeProvider.dark,
+      themeMode: themeProvider.themeMode,
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
+      routerConfig: ModularApp.routerConfigOf(context),
+      builder: (context, child) {
+        Widget content = child ?? const SizedBox.shrink();
+        final tv = isAndroidTV();
+        final reduceEffects = prefersReducedEffects();
+        if (reduceEffects) {
+          content = HeroMode(enabled: false, child: content);
+        }
+        if (!tv && !reduceEffects) {
+          return content;
+        }
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            navigationMode:
+                tv ? NavigationMode.directional : mediaQuery.navigationMode,
+            disableAnimations: reduceEffects,
           ),
-          theme: lightTheme,
-          darkTheme: effectiveDarkTheme,
-          themeMode: themeProvider.themeMode,
-          scaffoldMessengerKey: rootScaffoldMessengerKey,
-          routerConfig: ModularApp.routerConfigOf(context),
-          builder: (context, child) {
-            Widget content = child ?? const SizedBox.shrink();
-            final tv = isAndroidTV();
-            final reduceEffects = prefersReducedEffects();
-            if (reduceEffects) {
-              content = HeroMode(enabled: false, child: content);
-            }
-            if (!tv && !reduceEffects) {
-              return content;
-            }
-            final mediaQuery = MediaQuery.of(context);
-            return MediaQuery(
-              data: mediaQuery.copyWith(
-                navigationMode:
-                    tv ? NavigationMode.directional : mediaQuery.navigationMode,
-                disableAnimations: reduceEffects,
-              ),
-              child: tv
-                  ? FocusTraversalGroup(
-                      policy: ReadingOrderTraversalPolicy(),
-                      child: content,
-                    )
-                  : content,
-            );
-          },
+          child: tv
+              ? FocusTraversalGroup(
+                  policy: ReadingOrderTraversalPolicy(),
+                  child: content,
+                )
+              : content,
         );
       },
     );
-
-    return app;
   }
 }

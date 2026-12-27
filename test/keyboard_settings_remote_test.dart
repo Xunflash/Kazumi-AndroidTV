@@ -131,7 +131,7 @@ void main() {
       await tester.pump();
       expect(pairedSystemBackHandled, isTrue);
       expect(fallbackBackCount, 0);
-      expect(find.text('操作设置'), findsOneWidget);
+      expect(find.text('点按标签，再按新按键即可修改'), findsWidgets);
       expect(find.text('按任意键'), findsNothing);
       expect(find.text('→'), findsOneWidget);
 
